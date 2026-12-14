@@ -24,26 +24,15 @@ import ImageUpload from "./ImageUpload";
 import PredictionResult from "./PredictionResult";
 import DiseaseInformation from "./DiseaseInformation";
 import DiseaseAlert from "./DiseaseAlert";
-import DetectionHistory from "./DetectionHistory";
 
 interface DiseaseRecognitionProps {
-  cropName?: string;
-  growthStage?: string;
   polyhouseRegion?: string;
-  currentTemp?: number;
-  currentHumidity?: number;
-  currentSoilMoisture?: number;
 }
 
 type DetectionMode = "live_camera" | "upload_image";
 
 export default function DiseaseRecognition({
-  cropName,
-  growthStage,
   polyhouseRegion = "Zone A",
-  currentTemp,
-  currentHumidity,
-  currentSoilMoisture,
 }: DiseaseRecognitionProps) {
   const queryClient = useQueryClient();
 
@@ -273,21 +262,7 @@ export default function DiseaseRecognition({
         isInactive={mode === "live_camera" && !livePrediction}
       />
 
-      <DiseaseInformation
-        prediction={activePrediction}
-        cropName={cropName}
-        growthStage={growthStage}
-        currentTemp={currentTemp}
-        currentHumidity={currentHumidity}
-        currentSoilMoisture={currentSoilMoisture}
-      />
-
-      {/* Detection History */}
-      <DetectionHistory
-        detections={historyQuery.data?.detections || []}
-        loading={historyQuery.isFetching}
-        onRefresh={refreshHistory}
-      />
+      <DiseaseInformation prediction={activePrediction} />
     </div>
   );
 }
