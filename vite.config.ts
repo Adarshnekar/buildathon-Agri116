@@ -12,4 +12,14 @@ export default defineConfig({
       crawlLinks: true,
     },
   },
+  vite: {
+    server: {
+      proxy: {
+        "/api": {
+          target: process.env.VITE_AI_BACKEND_URL || "http://127.0.0.1:8000",
+          changeOrigin: true,
+        },
+      },
+    },
+  },
 });

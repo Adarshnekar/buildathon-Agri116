@@ -14,6 +14,7 @@ import { generateNutrientRecommendations } from "@/lib/nourishiq/fertilizerCalcu
 import { runPlantHealthDiagnosis } from "@/lib/nourishiq/plantHealthDiagnosisEngine";
 import CropRegistrationModal from "./CropRegistrationModal";
 import FertilizerCalculatorModal from "./FertilizerCalculatorModal";
+import DiseaseRecognition from "./DiseaseRecognition";
 import {
   Sprout,
   FlaskConical,
@@ -46,6 +47,7 @@ import { toast } from "sonner";
 interface NourishIQDashboardProps {
   currentTemp?: number;
   currentHumidity?: number;
+  currentSoilMoisture?: number;
 }
 
 type TabType =
@@ -59,6 +61,7 @@ type TabType =
 export default function NourishIQDashboard({
   currentTemp = 24.8,
   currentHumidity = 68,
+  currentSoilMoisture = 45,
 }: NourishIQDashboardProps) {
   // ── State ─────────────────────────────────────────────────────────
   const [crops, setCrops] = useState<CropProfile[]>([DEFAULT_SEED_CROP]);
@@ -639,12 +642,12 @@ export default function NourishIQDashboard({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sun font-bold text-sm">
                   <Camera className="h-4 w-4" />
-                  <span>Scan Plant Foliage</span>
+                  <span>AI Disease Recognition</span>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
               </div>
               <p className="text-[11px] text-muted-foreground mt-1">
-                Upload leaf and fruit photos for AI pest, disease, and deficiency diagnosis.
+                Stream live IP Webcam feeds or upload leaf photos for 39-class Keras disease screening &amp; IPM guidance.
               </p>
             </button>
 
@@ -1005,11 +1008,21 @@ export default function NourishIQDashboard({
       )}
 
       {/* ────────────────────────────────────────────────────────────
-          TAB 4: PLANT HEALTH SCANNER (AI Vision Diagnosis & IPM)
+          TAB 4: PLANT HEALTH SCANNER (AI Disease Recognition & IPM)
       ──────────────────────────────────────────────────────────── */}
       {activeTab === "plant_health" && activeCrop && stageInfo && (
         <div className="space-y-5">
-          {/* Image Upload & Guided Capture Console */}
+          {/* AI-Powered 39-Class Plant Disease Recognition (Live IP Webcam & Upload Image) */}
+          <DiseaseRecognition
+            cropName={activeCrop.cropName}
+            growthStage={stageInfo.currentStage.stageName}
+            polyhouseRegion={activeCrop.region}
+            currentTemp={currentTemp}
+            currentHumidity={currentHumidity}
+            currentSoilMoisture={currentSoilMoisture}
+          />
+
+          {/* Existing Symptomatic IPM & Follow-up Inspection Console */}
           <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
             <div className="border-b border-border/60 pb-3">
               <h3 className="text-base font-bold text-foreground flex items-center gap-2">

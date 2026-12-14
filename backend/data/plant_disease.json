@@ -1,0 +1,314 @@
+[
+  {
+    "name": "Apple___Apple_scab",
+    "cause": "Fungus Venturia inaequalis. Favorable conditions are cool, wet weather.",
+    "cure": "Use fungicides and resistant apple varieties. Prune and destroy infected leaves.",
+    "symptoms": [
+      "Olive-green to dark brown velvety spots on upper and lower leaf surfaces",
+      "Leaves may become twisted, puckered, or drop prematurely"
+    ]
+  },
+  {
+    "name": "Apple___Black_rot",
+    "cause": "Caused by the fungus Botryosphaeria obtusa.",
+    "cure": "Prune and remove infected areas. Apply fungicides during the growing season.",
+    "symptoms": [
+      "Purple flecks expanding into circular brown lesions with concentric rings ('frogeye leaf spot')",
+      "Premature defoliation on heavily affected spurs"
+    ]
+  },
+  {
+    "name": "Apple___Cedar_apple_rust",
+    "cause": "Fungus Gymnosporangium juniperi-virginianae. Requires junipers as an alternate host.",
+    "cure": "Remove nearby juniper hosts. Use resistant varieties and fungicides.",
+    "symptoms": [
+      "Bright yellow-orange circular spots on upper leaf surfaces",
+      "Small raised dark centers and tiny tube-like structures on undersides"
+    ]
+  },
+  {
+    "name": "Apple___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Uniform green foliage with no visible lesions, spots, or curling"]
+  },
+  {
+    "name": "Background_without_leaves",
+    "cause": "No disease or plant detected.",
+    "cure": "Not applicable.",
+    "symptoms": ["Frame appears to show background surface rather than identifiable plant foliage"]
+  },
+  {
+    "name": "Blueberry___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Uniform healthy leaf blade color and intact margins"]
+  },
+  {
+    "name": "Cherry___Powdery_mildew",
+    "cause": "Fungus Podosphaera clandestina.",
+    "cure": "Apply sulfur-based or fungicide treatments. Ensure good air circulation.",
+    "symptoms": [
+      "White powdery fungal growth on upper and lower leaf surfaces",
+      "Upward curling and distortion of young shoots and leaves"
+    ]
+  },
+  {
+    "name": "Cherry___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Clean glossy foliage without white powdery deposits or spotting"]
+  },
+  {
+    "name": "Corn___Cercospora_leaf_spot Gray_leaf_spot",
+    "cause": "Fungus Cercospora zeae-maydis.",
+    "cure": "Use resistant hybrids and fungicide sprays.",
+    "symptoms": [
+      "Narrow rectangular gray-to-tan lesions bounded by parallel leaf veins",
+      "Lesions may coalesce into large blighted areas under high humidity"
+    ]
+  },
+  {
+    "name": "Corn___Common_rust",
+    "cause": "Fungus Puccinia sorghi.",
+    "cure": "Apply fungicides and plant resistant varieties.",
+    "symptoms": [
+      "Small oval cinnamon-brown pustules scattered across both leaf surfaces",
+      "Ruptured epidermis releasing powdery rust spores"
+    ]
+  },
+  {
+    "name": "Corn___Northern_Leaf_Blight",
+    "cause": "Fungus Exserohilum turcicum.",
+    "cure": "Use resistant varieties and fungicides.",
+    "symptoms": [
+      "Long cigar-shaped gray-green to tan necrotic lesions along leaves",
+      "Dark sporulation may appear in lesion centers during humid weather"
+    ]
+  },
+  {
+    "name": "Corn___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Intact dark-green leaf blades free of rust pustules or necrotic streaks"]
+  },
+  {
+    "name": "Grape___Black_rot",
+    "cause": "Fungus Guignardia bidwellii.",
+    "cure": "Prune infected areas and apply fungicides.",
+    "symptoms": [
+      "Circular reddish-brown leaf lesions with dark margins",
+      "Tiny black pycnidia dots arranged inside necrotic spots"
+    ]
+  },
+  {
+    "name": "Grape___Esca_(Black_Measles)",
+    "cause": "Fungal complex including Phaeomoniella chlamydospora.",
+    "cure": "Remove infected wood. Avoid injuries to vines.",
+    "symptoms": [
+      "Interveinal yellowing or reddish-brown 'tiger-stripe' necrotic banding",
+      "Gradual drying of leaf margins"
+    ]
+  },
+  {
+    "name": "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)",
+    "cause": "Fungus Pseudocercospora vitis.",
+    "cure": "Apply fungicides and manage vineyard hygiene.",
+    "symptoms": [
+      "Irregular dark-brown to black angular spots across mature leaves",
+      "Surrounding chlorotic yellowing and early leaf drop"
+    ]
+  },
+  {
+    "name": "Grape___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Healthy lobed leaves without interveinal streaking or necrotic spots"]
+  },
+  {
+    "name": "Orange___Haunglongbing_(Citrus_greening)",
+    "cause": "Bacterium Candidatus Liberibacter spp. Spread by psyllid insects.",
+    "cure": "Control psyllid population and remove infected trees.",
+    "symptoms": [
+      "Asymmetrical blotchy mottling across leaf halves",
+      "Yellowing of leaf veins resembling zinc or iron deficiency"
+    ]
+  },
+  {
+    "name": "Peach___Bacterial_spot",
+    "cause": "Bacterium Xanthomonas campestris pv. pruni.",
+    "cure": "Use resistant varieties and copper-based bactericides.",
+    "symptoms": [
+      "Small water-soaked angular lesions turning purplish-brown",
+      "Shot-hole appearance as necrotic centers drop out"
+    ]
+  },
+  {
+    "name": "Peach___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Smooth lance-shaped green leaves free of shot-hole lesions"]
+  },
+  {
+    "name": "Pepper,_bell___Bacterial_spot",
+    "cause": "Bacterium Xanthomonas campestris pv. vesicatoria.",
+    "cure": "Use copper-based bactericides and resistant varieties.",
+    "symptoms": [
+      "Small water-soaked spots turning dark brown with pale yellow halos",
+      "Raised scab-like lesions on undersides and premature leaf drop"
+    ]
+  },
+  {
+    "name": "Pepper,_bell___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Glossy uniform green bell pepper foliage without spots or curling"]
+  },
+  {
+    "name": "Potato___Early_blight",
+    "cause": "Fungus Alternaria solani.",
+    "cure": "Apply fungicides and practice crop rotation.",
+    "symptoms": [
+      "Dark brown lesions with concentric target-board rings on older leaves",
+      "Yellow chlorotic halo surrounding expanding lesions"
+    ]
+  },
+  {
+    "name": "Potato___Late_blight",
+    "cause": "Pathogen Phytophthora infestans.",
+    "cure": "Use resistant varieties and fungicides.",
+    "symptoms": [
+      "Water-soaked pale green to dark brown irregular blotches at leaf tips or margins",
+      "White downy mold ring visible on leaf undersides in high humidity"
+    ]
+  },
+  {
+    "name": "Potato___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Vigorous compound green leaves without water-soaked blotches"]
+  },
+  {
+    "name": "Raspberry___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Clean serrated foliage with balanced green coloration"]
+  },
+  {
+    "name": "Soybean___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Uniform trifoliate leaves free of chlorosis or necrotic spotting"]
+  },
+  {
+    "name": "Squash___Powdery_mildew",
+    "cause": "Fungal pathogens including Erysiphe cichoracearum.",
+    "cure": "Apply sulfur-based fungicides and maintain good air circulation.",
+    "symptoms": [
+      "Talcum-like white powdery colonies across upper and lower leaf blades",
+      "Gradual yellowing and shriveling of heavily coated leaves"
+    ]
+  },
+  {
+    "name": "Strawberry___Leaf_scorch",
+    "cause": "Fungus Diplocarpon earlianum.",
+    "cure": "Remove infected leaves and apply fungicides.",
+    "symptoms": [
+      "Numerous small dark purple to reddish spots on upper leaf surface",
+      "Leaves develop a dried, scorched appearance as spots merge"
+    ]
+  },
+  {
+    "name": "Strawberry___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Crisp trifoliate green leaves without purple scorch lesions"]
+  },
+  {
+    "name": "Tomato___Bacterial_spot",
+    "cause": "Bacterium Xanthomonas spp.",
+    "cure": "Apply copper-based bactericides and practice crop rotation.",
+    "symptoms": [
+      "Small dark greasy-looking water-soaked spots on leaves and stems",
+      "Yellow halos around necrotic spots with leaf distortion"
+    ]
+  },
+  {
+    "name": "Tomato___Early_blight",
+    "cause": "Fungus Alternaria solani.",
+    "cure": "Apply fungicides and remove infected leaves.",
+    "symptoms": [
+      "Brown-to-black spots with distinct concentric target rings on lower mature leaves",
+      "Surrounding yellow halo leading to progressive defoliation"
+    ]
+  },
+  {
+    "name": "Tomato___Late_blight",
+    "cause": "Pathogen Phytophthora infestans.",
+    "cure": "Use resistant varieties and fungicides.",
+    "symptoms": [
+      "Large irregular greenish-black water-soaked patches on leaves and petioles",
+      "Pale cottony sporulation visible on leaf undersides under moist air"
+    ]
+  },
+  {
+    "name": "Tomato___Leaf_Mold",
+    "cause": "Fungus Passalora fulva.",
+    "cure": "Apply fungicides and ensure good ventilation.",
+    "symptoms": [
+      "Pale green-to-yellow patches on upper leaf surface",
+      "Olive-green to velvety brown fungal mold directly beneath patches on leaf undersides"
+    ]
+  },
+  {
+    "name": "Tomato___Septoria_leaf_spot",
+    "cause": "Fungus Septoria lycopersici.",
+    "cure": "Remove infected leaves and apply fungicides.",
+    "symptoms": [
+      "Numerous small circular spots with dark brown borders and tan-gray centers",
+      "Starts on lowest foliage and progresses upward during humid cycles"
+    ]
+  },
+  {
+    "name": "Tomato___Spider_mites Two-spotted_spider_mite",
+    "cause": "Spider mites Tetranychus urticae.",
+    "cure": "Use miticides or insecticidal soaps.",
+    "symptoms": [
+      "Fine yellow/white stippling speckles on upper leaf surface",
+      "Bronzing foliage and fine silken webbing along leaf undersides and veins"
+    ]
+  },
+  {
+    "name": "Tomato___Target_Spot",
+    "cause": "Fungus Corynespora cassiicola.",
+    "cure": "Apply fungicides and ensure good air circulation.",
+    "symptoms": [
+      "Small brown necrotic spots expanding into sunken lesions with faint concentric rings",
+      "Yellowing and premature abscission of lower canopy leaves"
+    ]
+  },
+  {
+    "name": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+    "cause": "Virus spread by whiteflies.",
+    "cure": "Control whitefly population and use resistant varieties.",
+    "symptoms": [
+      "Upward cupping and curling of young apical leaflets",
+      "Bright yellow leaf margins, interveinal chlorosis, and stunted growth"
+    ]
+  },
+  {
+    "name": "Tomato___Tomato_mosaic_virus",
+    "cause": "Virus transmitted through contact and contaminated tools.",
+    "cure": "Remove infected plants and sterilize tools.",
+    "symptoms": [
+      "Light and dark green mottled mosaic pattern across leaves",
+      "Distorted, narrow ('fernleaf') leaflet growth"
+    ]
+  },
+  {
+    "name": "Tomato___healthy",
+    "cause": "No disease present.",
+    "cure": "Maintain good cultural practices for optimal health.",
+    "symptoms": ["Uniformly green compound leaves free of chlorosis, spots, or curling"]
+  }
+]

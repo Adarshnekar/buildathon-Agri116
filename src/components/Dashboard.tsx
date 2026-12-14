@@ -939,6 +939,7 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
             <NourishIQDashboard
               currentTemp={temp}
               currentHumidity={humidity}
+              currentSoilMoisture={soilMoisture}
             />
           )}
 

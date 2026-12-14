@@ -156,7 +156,34 @@ Launch the high-performance Vite development server:
 ```bash
 npm run dev
 ```
-Open [http://localhost:5173](http://localhost:5173) in your web browser to interact with the system.
+Open [http://localhost:3000](http://localhost:3000) in your web browser to interact with the system.
+
+### 5. NourishIQ AI Plant Disease Recognition Backend (Local Laptop + Phone IP Webcam)
+
+NourishIQ includes an integrated **AI Disease Recognition** module supporting both **Live IP Webcam** (Android phone MJPEG stream over local Wi-Fi) and **Upload Image** modes via a dedicated Python 3.11 + TensorFlow/Keras backend on port `8000`.
+
+> **Important Network Architecture Note:** For hackathon/live demonstrations, run both the Vite React frontend (`port 3000`) and the Python AI backend (`port 8000`) on the **same laptop**, with your Android phone running **IP Webcam** on the **same local Wi-Fi/LAN**. A cloud-hosted Vercel frontend cannot directly reach private LAN addresses such as `http://192.168.1.105:8080/video`.
+
+1. **Download the trained model** (`plant_disease_recog_model_pwp.keras`, not committed to Git due to size & unspecified upstream license in `kumarvivek9088/Plant-Disease-Recognition-System`):
+   - Download from [Google Drive](https://drive.google.com/file/d/1Ond7UzrNOfdAXWedjlZr2sDXYU6MRBuj/view?usp=sharing)
+   - Place at `backend/models/plant_disease_recog_model_pwp.keras`
+2. **Set up Python 3.11 virtual environment & install packages**:
+   ```powershell
+   py -3.11 -m venv backend\.venv
+   backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+   ```
+3. **Validate model & run backend**:
+   ```powershell
+   backend\.venv\Scripts\python.exe -m backend.scripts.validate_model
+   backend\.venv\Scripts\python.exe -m backend.app
+   ```
+4. **Test an Android IP Webcam stream from CLI (optional)**:
+   ```powershell
+   backend\.venv\Scripts\python.exe -m backend.scripts.test_camera --url http://192.168.1.105:8080/video
+   ```
+5. **Open QuantumGrow → NourishIQ → Plant Health Scanner** in the browser; Vite automatically proxies `/api/*` requests to `http://127.0.0.1:8000`.
+
+See [backend/README.md](backend/README.md) for full API endpoints, SQLite persistence details, and pytest commands.
 
 ---
 

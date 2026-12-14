@@ -44,3 +44,22 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Python AI Backend (models, venvs, databases, captures, credentials)
+backend/.venv/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.keras
+*.h5
+*.pb
+*.db
+*.sqlite
+*.sqlite3
+backend/models/*.keras
+backend/models/*.h5
+backend/data/captures/
+backend/uploads/
+.pytest_cache/
