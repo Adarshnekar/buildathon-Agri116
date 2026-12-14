@@ -13,13 +13,22 @@ import time
 
 import cv2
 
+from backend import config
 from backend.core.inference import DiseaseModelEngine
-from backend.services.camera import CameraUrlValidationError, validate_camera_url
+from backend.services.camera import (
+    CameraUrlValidationError,
+    LiveCameraService,
+    validate_camera_url,
+)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Test IP Webcam stream and run single-frame plant disease inference.")
-    parser.add_argument("--url", required=True, help="Local-network MJPEG stream URL (e.g. http://192.168.1.105:8080/video)")
+    parser.add_argument(
+        "--url",
+        default=config.DEFAULT_CAMERA_URL,
+        help=f"Local-network camera URL (default: {config.DEFAULT_CAMERA_URL})",
+    )
     parser.add_argument("--frames", type=int, default=3, help="Number of frames to read before closing.")
     args = parser.parse_args()
 
@@ -30,10 +39,11 @@ def main() -> int:
         print(f"URL validation rejected: {exc}", file=sys.stderr)
         return 2
 
-    cap = cv2.VideoCapture(validated)
+    cap = LiveCameraService._default_capture_factory(validated)
     if not cap.isOpened():
-        print(f"ERROR: Could not open MJPEG stream at {validated}.", file=sys.stderr)
+        print(f"ERROR: Could not open camera stream at {validated}.", file=sys.stderr)
         return 1
+    print(f"Capture opened via mode={getattr(cap, 'mode', 'opencv')}")
 
     engine = DiseaseModelEngine()
     model_ok = engine.load_model()

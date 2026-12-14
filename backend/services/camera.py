@@ -10,7 +10,8 @@ from collections import Counter, deque
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Generator, Optional
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
+import urllib.request
 
 import cv2
 import numpy as np
@@ -26,10 +27,13 @@ class CameraUrlValidationError(ValueError):
 
 
 def validate_camera_url(raw_url: str) -> str:
-    """Validate and restrict IP Webcam URLs to approved local-network camera endpoints."""
+    """Validate, restrict to local-network endpoints, and normalize base URLs to /video."""
     url = (raw_url or "").strip()
     if not url:
         raise CameraUrlValidationError("Camera URL is required.")
+
+    if "://" not in url:
+        url = f"http://{url}"
 
     parsed = urlparse(url)
     scheme = (parsed.scheme or "").lower()
@@ -50,8 +54,14 @@ def validate_camera_url(raw_url: str) -> str:
     if port is not None and not (1 <= port <= 65535):
         raise CameraUrlValidationError("Camera URL port must be between 1 and 65535.")
 
-    if hostname == "localhost" or hostname.endswith(".local"):
+    def _finalize_normalized() -> str:
+        path = parsed.path or ""
+        if scheme in {"http", "https"} and path in {"", "/"}:
+            return urlunparse(parsed._replace(path="/video"))
         return url
+
+    if hostname == "localhost" or hostname.endswith(".local"):
+        return _finalize_normalized()
 
     try:
         ip = ipaddress.ip_address(hostname)
@@ -70,7 +80,119 @@ def validate_camera_url(raw_url: str) -> str:
             f"Public address '{hostname}' is blocked. Only private LAN addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x) or localhost are allowed."
         )
 
-    return url
+    return _finalize_normalized()
+
+
+class _HttpMjpegCapture:
+    """Reliable HTTP MJPEG / snapshot fallback capture when OpenCV VideoCapture cannot open the stream."""
+
+    def __init__(self, url: str, timeout_sec: float = 4.0) -> None:
+        self.url = url
+        self.timeout_sec = timeout_sec
+        self._resp: Any = None
+        self._buffer = bytearray()
+        self._opened = False
+        self.mode = "http_mjpeg"
+        self._shot_url = self._derive_shot_url(url)
+        self._open()
+
+    @staticmethod
+    def _derive_shot_url(url: str) -> str:
+        parsed = urlparse(url)
+        return urlunparse(parsed._replace(path="/shot.jpg", query="", fragment=""))
+
+    def _open(self) -> None:
+        parsed = urlparse(self.url)
+        if parsed.path.rstrip("/").endswith("shot.jpg"):
+            # Explicit snapshot endpoint mode
+            self.mode = "http_snapshot"
+            if self._probe_snapshot() is not None:
+                self._opened = True
+            return
+
+        try:
+            req = urllib.request.Request(self.url, headers={"User-Agent": "QuantumGrow-NourishIQ/1.0"})
+            resp = urllib.request.urlopen(req, timeout=self.timeout_sec)
+            content_type = (resp.headers.get("Content-Type") or "").lower()
+            if resp.status == 200 and ("multipart" in content_type or "jpeg" in content_type or "octet-stream" in content_type):
+                self._resp = resp
+                self._opened = True
+                self.mode = "http_mjpeg"
+                return
+            resp.close()
+        except Exception:
+            pass
+
+        # Fallback to /shot.jpg if MJPEG streaming endpoint failed while host is reachable
+        if self._probe_snapshot() is not None:
+            self.mode = "http_snapshot"
+            self._opened = True
+
+    def _probe_snapshot(self) -> Optional[np.ndarray]:
+        try:
+            req = urllib.request.Request(self._shot_url, headers={"User-Agent": "QuantumGrow-NourishIQ/1.0"})
+            with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                data = resp.read()
+            arr = np.frombuffer(data, dtype=np.uint8)
+            frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if frame is not None and frame.size > 0:
+                return frame
+        except Exception:
+            return None
+        return None
+
+    def isOpened(self) -> bool:
+        return self._opened
+
+    def read(self) -> tuple[bool, Optional[np.ndarray]]:
+        if not self._opened:
+            return False, None
+
+        if self.mode == "http_snapshot":
+            frame = self._probe_snapshot()
+            if frame is None:
+                self._opened = False
+                return False, None
+            time.sleep(0.05)
+            return True, frame
+
+        if self._resp is None:
+            self._opened = False
+            return False, None
+
+        try:
+            while self._opened:
+                start = self._buffer.find(b"\xff\xd8")
+                end = self._buffer.find(b"\xff\xd9", start + 2) if start != -1 else -1
+                if start != -1 and end != -1:
+                    jpg = bytes(self._buffer[start : end + 2])
+                    del self._buffer[: end + 2]
+                    arr = np.frombuffer(jpg, dtype=np.uint8)
+                    frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                    if frame is not None and frame.size > 0:
+                        return True, frame
+                    continue
+
+                chunk = self._resp.read(16384)
+                if not chunk:
+                    self._opened = False
+                    return False, None
+                self._buffer.extend(chunk)
+                if len(self._buffer) > 4 * 1024 * 1024:
+                    del self._buffer[:-65536]
+        except Exception:
+            self._opened = False
+            return False, None
+        return False, None
+
+    def release(self) -> None:
+        self._opened = False
+        if self._resp is not None:
+            try:
+                self._resp.close()
+            except Exception:
+                pass
+            self._resp = None
 
 
 class TemporalPredictionSmoother:
@@ -178,6 +300,10 @@ class LiveCameraService:
         self._frames_captured: int = 0
         self._inferences_run: int = 0
         self._last_frame_at: Optional[str] = None
+        self._stream_fps: float = 0.0
+        self._inference_latency_ms: Optional[float] = None
+        self._capture_mode: Optional[str] = None
+        self._frame_timestamps: deque[float] = deque(maxlen=30)
 
         self._latest_frame_bgr: Optional[np.ndarray] = None
         self._latest_jpeg_bytes: Optional[bytes] = None
@@ -188,7 +314,7 @@ class LiveCameraService:
         self._smoother = TemporalPredictionSmoother(config.TEMPORAL_WINDOW_SIZE)
 
     @staticmethod
-    def _default_capture_factory(url: str) -> cv2.VideoCapture:
+    def _default_capture_factory(url: str) -> Any:
         cap = cv2.VideoCapture(url)
         try:
             cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
@@ -198,6 +324,18 @@ class LiveCameraService:
                 cap.set(cv2.CAP_PROP_READ_TIMEOUT_MSEC, config.CAMERA_READ_TIMEOUT_MS)
         except Exception:
             pass
+        if cap.isOpened():
+            return cap
+        try:
+            cap.release()
+        except Exception:
+            pass
+
+        parsed = urlparse(url)
+        if parsed.scheme in {"http", "https"}:
+            http_cap = _HttpMjpegCapture(url, timeout_sec=config.CAMERA_OPEN_TIMEOUT_MS / 1000.0)
+            if http_cap.isOpened():
+                return http_cap
         return cap
 
     def connect(
@@ -234,6 +372,10 @@ class LiveCameraService:
             self._frames_captured = 0
             self._inferences_run = 0
             self._last_frame_at = None
+            self._stream_fps = 0.0
+            self._inference_latency_ms = None
+            self._capture_mode = None
+            self._frame_timestamps.clear()
             self._last_alert = None
             self._last_logged_signature = None
             self._smoother.clear()
@@ -328,6 +470,10 @@ class LiveCameraService:
             self._status = "disconnected"
             self._error_message = None
             self._reconnect_attempts = 0
+            self._stream_fps = 0.0
+            self._inference_latency_ms = None
+            self._capture_mode = None
+            self._frame_timestamps.clear()
             self._latest_prediction = None
             self._last_alert = None
             self._last_logged_signature = None
@@ -365,6 +511,7 @@ class LiveCameraService:
             with self._state_lock:
                 self._cap = cap
                 self._status = "connected"
+                self._capture_mode = getattr(cap, "mode", "opencv")
                 self._error_message = None
                 self._reconnect_attempts = 0
 
@@ -393,9 +540,18 @@ class LiveCameraService:
                     if ok_enc:
                         self._latest_jpeg_bytes = jpeg_buf.tobytes()
 
+                now_mono = time.monotonic()
                 with self._state_lock:
                     self._frames_captured += 1
                     self._last_frame_at = datetime.now(timezone.utc).isoformat()
+                    self._frame_timestamps.append(now_mono)
+                    if len(self._frame_timestamps) >= 2:
+                        span = self._frame_timestamps[-1] - self._frame_timestamps[0]
+                        self._stream_fps = (
+                            round((len(self._frame_timestamps) - 1) / span, 1)
+                            if span > 0
+                            else 0.0
+                        )
 
                 # Yield gently so OpenCV captures at stream pace without spinning 100% CPU
                 time.sleep(0.01)
@@ -444,18 +600,22 @@ class LiveCameraService:
 
                 if frame_copy is not None:
                     try:
+                        t_start = time.perf_counter()
                         raw_pred = self.engine.predict_bgr_frame(
                             frame_copy,
                             source="live_webcam",
                             confidence_threshold=threshold,
                             polyhouse_zone=zone,
                         )
+                        latency_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
                         smoothed = self._smoother.push(raw_pred, threshold)
+                        smoothed["inference_latency_ms"] = latency_ms
 
                         self._record_meaningful_event(frame_copy, smoothed, zone)
 
                         with self._state_lock:
                             self._latest_prediction = smoothed
+                            self._inference_latency_ms = latency_ms
                             self._inferences_run += 1
                     except ModelNotLoadedError as exc:
                         with self._state_lock:
@@ -555,6 +715,9 @@ class LiveCameraService:
                 "frames_captured": self._frames_captured,
                 "inferences_run": self._inferences_run,
                 "last_frame_at": self._last_frame_at,
+                "stream_fps": self._stream_fps,
+                "inference_latency_ms": self._inference_latency_ms,
+                "capture_mode": self._capture_mode,
                 "error": self._error_message,
                 "has_prediction": self._latest_prediction is not None,
             }

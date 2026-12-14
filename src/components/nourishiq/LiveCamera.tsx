@@ -33,7 +33,9 @@ interface LiveCameraProps {
   onHistoryMutated: () => void;
 }
 
-const DEFAULT_CAMERA_URL = "http://192.168.1.105:8080/video";
+const DEFAULT_CAMERA_URL =
+  (import.meta.env.VITE_DEFAULT_CAMERA_URL as string | undefined)?.trim() ||
+  "http://172.30.221.94:8080/video";
 
 function connectionBadge(status: CameraConnectionStatus) {
   switch (status) {
@@ -193,6 +195,9 @@ export default function LiveCamera({
       });
       setStatusInfo(res);
       setCameraStatus(res.status);
+      if (res.camera_url) {
+        setCameraUrl(res.camera_url);
+      }
       activeSessionRef.current = res.status !== "disconnected" && res.status !== "error";
       setStreamKey((k) => k + 1);
       if (res.error) {
@@ -240,6 +245,9 @@ export default function LiveCamera({
       const res = await diseaseRecognitionApi.reconnectCamera();
       setStatusInfo(res);
       setCameraStatus(res.status);
+      if (res.camera_url) {
+        setCameraUrl(res.camera_url);
+      }
       activeSessionRef.current = res.status !== "disconnected" && res.status !== "error";
       setStreamKey((k) => k + 1);
       if (res.error) setErrorMessage(res.error);
@@ -347,7 +355,7 @@ export default function LiveCamera({
           </div>
 
           <span>
-            Phone & laptop must share the same Wi-Fi/LAN. Example:{" "}
+            Enter base URL or <code className="font-mono text-foreground">/video</code> stream (auto-normalized). Example:{" "}
             <code className="font-mono text-foreground">{DEFAULT_CAMERA_URL}</code>
           </span>
         </div>
@@ -387,10 +395,16 @@ export default function LiveCamera({
         {/* Stream Metrics Overlay */}
         {statusInfo && isStreaming && (
           <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-black/65 backdrop-blur-xs text-[10px] font-mono text-white">
+            <span>FPS: {statusInfo.stream_fps?.toFixed(1) ?? "0.0"}</span>
+            <span>
+              AI Latency:{" "}
+              {statusInfo.inference_latency_ms !== null && statusInfo.inference_latency_ms !== undefined
+                ? `${statusInfo.inference_latency_ms.toFixed(0)} ms`
+                : "pending"}
+            </span>
             <span>Frames: {statusInfo.frames_captured}</span>
             <span>Inferences: {statusInfo.inferences_run}</span>
-            <span>Interval: {statusInfo.inference_interval_sec}s</span>
-            <span>Smoothing: 5-frame window</span>
+            <span>Mode: {statusInfo.capture_mode || "opencv"}</span>
           </div>
         )}
       </div>

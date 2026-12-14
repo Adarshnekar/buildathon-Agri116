@@ -51,6 +51,7 @@ export interface DiseasePrediction {
   temporal_window_size?: number;
   temporal_samples?: number;
   consistent_frames?: number;
+  inference_latency_ms?: number;
 }
 
 export interface DiseaseAlertRecord {
@@ -117,6 +118,9 @@ export interface CameraStatusResponse {
   frames_captured: number;
   inferences_run: number;
   last_frame_at: string | null;
+  stream_fps: number;
+  inference_latency_ms: number | null;
+  capture_mode: string | null;
   error: string | null;
   has_prediction: boolean;
 }

@@ -21,6 +21,7 @@ from backend.services.camera import (
     CameraUrlValidationError,
     LiveCameraService,
     TemporalPredictionSmoother,
+    _HttpMjpegCapture,
     validate_camera_url,
 )
 from backend.services.history import HistoryService
@@ -172,6 +173,10 @@ def test_invalid_and_corrupted_image_handling(tmp_path: Path) -> None:
 
 def test_camera_url_validation_restricts_to_local_network() -> None:
     assert validate_camera_url("http://192.168.1.105:8080/video") == "http://192.168.1.105:8080/video"
+    assert validate_camera_url("http://172.30.221.94:8080") == "http://172.30.221.94:8080/video"
+    assert validate_camera_url("http://172.30.221.94:8080/") == "http://172.30.221.94:8080/video"
+    assert validate_camera_url("172.30.221.94:8080") == "http://172.30.221.94:8080/video"
+    assert validate_camera_url("http://172.30.221.94:8080/shot.jpg") == "http://172.30.221.94:8080/shot.jpg"
     assert validate_camera_url("http://10.0.0.42:8080/video") == "http://10.0.0.42:8080/video"
     assert validate_camera_url("http://172.16.5.9:8080/video") == "http://172.16.5.9:8080/video"
     assert validate_camera_url("http://localhost:8080/video") == "http://localhost:8080/video"
@@ -332,9 +337,75 @@ def test_live_camera_worker_and_stale_prediction_cleanup(tmp_path: Path) -> None
     disc = cam.disconnect()
     assert disc["status"] == "disconnected"
     assert disc["has_prediction"] is False
+    assert disc["stream_fps"] == 0.0
+    assert disc["inference_latency_ms"] is None
     after_disc = cam.get_latest_prediction()
     assert after_disc["prediction"] is None
     assert after_disc["connected"] is False
+
+
+def test_http_mjpeg_and_snapshot_fallback_capture(tmp_path: Path) -> None:
+    """Verify _HttpMjpegCapture decodes live HTTP MJPEG and /shot.jpg endpoints."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import threading
+
+    jpg_bytes = _make_jpeg_bytes((35, 115, 45), (160, 160))
+
+    class _Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+        def do_GET(self) -> None:
+            if self.path == "/shot.jpg":
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(jpg_bytes)))
+                self.end_headers()
+                self.wfile.write(jpg_bytes)
+                return
+
+            if self.path == "/video":
+                self.send_response(200)
+                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+                self.end_headers()
+                try:
+                    for _ in range(5):
+                        self.wfile.write(
+                            b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg_bytes + b"\r\n"
+                        )
+                        self.wfile.flush()
+                        time.sleep(0.02)
+                except OSError:
+                    pass
+                return
+
+            self.send_response(404)
+            self.end_headers()
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    port = server.server_address[1]
+    srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    srv_thread.start()
+
+    try:
+        # 1. Direct HTTP MJPEG stream test
+        mjpeg_cap = _HttpMjpegCapture(f"http://127.0.0.1:{port}/video", timeout_sec=3.0)
+        assert mjpeg_cap.isOpened() is True
+        assert mjpeg_cap.mode == "http_mjpeg"
+        ok, frame = mjpeg_cap.read()
+        assert ok is True and frame is not None and frame.shape == (160, 160, 3)
+        mjpeg_cap.release()
+
+        # 2. Direct /shot.jpg snapshot capture test
+        shot_cap = _HttpMjpegCapture(f"http://127.0.0.1:{port}/shot.jpg", timeout_sec=3.0)
+        assert shot_cap.isOpened() is True
+        assert shot_cap.mode == "http_snapshot"
+        ok2, frame2 = shot_cap.read()
+        assert ok2 is True and frame2 is not None and frame2.shape == (160, 160, 3)
+        shot_cap.release()
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_real_model_loading_and_upload_vs_camera_parity(tmp_path: Path) -> None:
