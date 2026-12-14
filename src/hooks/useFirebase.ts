@@ -384,8 +384,28 @@ export function useFirebase(): FirebaseState {
       // 7. Cumulative Hours Lit
       if (typeof data.hoursLit === "number") setHoursLit(+data.hoursLit.toFixed(3));
 
-      // 8. Solar voltage if measured
-      if (typeof data.solarVoltage === "number") setSolarVoltage(data.solarVoltage);
+      // 8. Solar INA219 readings if present under legacy /sensors
+      if (typeof data.solarVoltage === "number") setSolarVoltage(+data.solarVoltage.toFixed(2));
+      if (typeof data.solarVoltageV === "number") setSolarVoltage(+data.solarVoltageV.toFixed(2));
+      if (typeof data.solarShuntVoltageMV === "number")
+        setSolarShuntVoltageMV(+data.solarShuntVoltageMV.toFixed(2));
+      if (typeof data.solarCurrentMA === "number")
+        setSolarCurrentMA(+data.solarCurrentMA.toFixed(1));
+      if (typeof data.solarPowerMW === "number")
+        setSolarPowerMW(+data.solarPowerMW.toFixed(1));
+      if (typeof data.solarEnergyWh === "number")
+        setSolarEnergyWh(+data.solarEnergyWh.toFixed(4));
+      if (data.solar && typeof data.solar === "object") {
+        if (typeof data.solar.voltageV === "number") setSolarVoltage(+data.solar.voltageV.toFixed(2));
+        if (typeof data.solar.shuntVoltageMV === "number")
+          setSolarShuntVoltageMV(+data.solar.shuntVoltageMV.toFixed(2));
+        if (typeof data.solar.currentMA === "number")
+          setSolarCurrentMA(+data.solar.currentMA.toFixed(1));
+        if (typeof data.solar.powerMW === "number")
+          setSolarPowerMW(+data.solar.powerMW.toFixed(1));
+        if (typeof data.solar.energyWh === "number")
+          setSolarEnergyWh(+data.solar.energyWh.toFixed(4));
+      }
 
       markTelemetricArrival();
     });

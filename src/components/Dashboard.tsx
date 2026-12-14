@@ -756,7 +756,7 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
                   </p>
                 </div>
 
-                {/* 6. INA219 Solar Panel Telemetry */}
+              {/* 6. INA219 Solar Panel Telemetry */}
                 <div className="rounded-xl border border-border/70 bg-white shadow-xs hover:shadow-sm transition-all py-2.5 px-3.5">
                   <span className="flex items-center gap-1.5 text-[13px] font-bold text-foreground/80">
                     <Zap className="h-4.5 w-4.5 text-sun" /> Solar Panel (INA219)
@@ -769,6 +769,75 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
                     <span className="font-semibold text-foreground/90">{solarPowerMW.toFixed(1)} mW</span> ·{" "}
                     <span className="font-semibold text-leaf">{solarEnergyWh.toFixed(3)} Wh</span>
                   </p>
+                </div>
+              </div>
+
+              {/* Dedicated INA219 Solar Panel Readings Strip */}
+              <div className="mt-3 rounded-2xl border border-sun/25 bg-white/95 p-3.5 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-border/60">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sun-soft text-sun">
+                      <Zap className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-foreground">
+                        Solar Panel Readings (INA219 I2C)
+                      </h4>
+                      <p className="text-[10px] text-muted-foreground">
+                        Live photovoltaic bus voltage, shunt drop, current, power &amp; accumulated Wh
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono font-semibold text-muted-foreground">
+                    Packet #{packetSequence} · SDA 21 / SCL 22
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  <div className="rounded-xl border border-border/70 bg-secondary/35 p-2.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Solar Voltage
+                    </span>
+                    <p className="text-lg font-extrabold text-foreground tabular-nums mt-0.5">
+                      {solarVoltage.toFixed(2)} <span className="text-xs font-semibold text-muted-foreground">V</span>
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border/70 bg-secondary/35 p-2.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Shunt Voltage
+                    </span>
+                    <p className="text-lg font-extrabold text-foreground tabular-nums mt-0.5">
+                      {solarShuntVoltageMV.toFixed(2)} <span className="text-xs font-semibold text-muted-foreground">mV</span>
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border/70 bg-secondary/35 p-2.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Solar Current
+                    </span>
+                    <p className="text-lg font-extrabold text-foreground tabular-nums mt-0.5">
+                      {solarCurrentMA.toFixed(1)} <span className="text-xs font-semibold text-muted-foreground">mA</span>
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border/70 bg-secondary/35 p-2.5">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Solar Power
+                    </span>
+                    <p className="text-lg font-extrabold text-sun tabular-nums mt-0.5">
+                      {solarPowerMW.toFixed(1)} <span className="text-xs font-semibold text-muted-foreground">mW</span>
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border/70 bg-secondary/35 p-2.5 col-span-2 sm:col-span-1">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      Energy Harvested
+                    </span>
+                    <p className="text-lg font-extrabold text-leaf tabular-nums mt-0.5">
+                      {solarEnergyWh.toFixed(4)} <span className="text-xs font-semibold text-muted-foreground">Wh</span>
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -930,6 +999,7 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
               solarCurrentMA={solarCurrentMA}
               solarPowerMW={solarPowerMW}
               solarEnergyWh={solarEnergyWh}
+              packetSequence={packetSequence}
               lastUpdated={lastUpdated}
               mode={mode}
               ledOn={ledOn}

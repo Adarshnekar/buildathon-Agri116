@@ -64,6 +64,7 @@ export interface ControlsAndAnalyticsProps {
   solarCurrentMA?: number;
   solarPowerMW?: number;
   solarEnergyWh?: number;
+  packetSequence?: number;
   lastUpdated: string | null;
 
   // Actuator control states
@@ -127,6 +128,7 @@ export default function ControlsAndAnalytics({
   solarCurrentMA = 0,
   solarPowerMW = 0,
   solarEnergyWh = 0,
+  packetSequence = 0,
   lastUpdated,
   mode,
   ledOn,
@@ -603,7 +605,7 @@ export default function ControlsAndAnalytics({
                 ESP32 dual-core loop every 2000ms.
               </span>
               <span className="text-[11px] font-semibold text-muted-foreground shrink-0">
-                Endpoint: smart-polyhouse-694e6
+                Endpoint: smart-polyhouse-dc97b
               </span>
             </div>
           </div>
@@ -1037,6 +1039,73 @@ export default function ControlsAndAnalytics({
               <div className="mt-4 pt-3 border-t border-border/60 text-[11px] text-muted-foreground flex items-center justify-between">
                 <span>Root Hydration Index</span>
                 <span className="font-bold text-leaf">{zoneDifference <= 10 ? "Grade A · Uniform" : "Grade B · Variance"}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* ────────────────────────────────────────────────────────
+              SOLAR PANEL READINGS (INA219 TELEMETRY)
+          ──────────────────────────────────────────────────────── */}
+          <div className="glass-card rounded-2xl p-6 border border-border shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/60">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sun-soft text-sun">
+                  <Zap className="h-4 w-4" />
+                </span>
+                <div>
+                  <h4 className="text-base font-bold text-foreground">
+                    Solar Panel Readings (INA219 I2C Sensor)
+                  </h4>
+                  <p className="text-xs text-muted-foreground">
+                    Real-time photovoltaic voltage, shunt drop, current, power &amp; accumulated energy from /QuantumGrow/solar
+                  </p>
+                </div>
+              </div>
+              <Badge variant="outline" className="border-sun/30 text-sun bg-sun-soft text-xs font-bold">
+                Packet #{packetSequence}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="rounded-xl border border-border/60 bg-secondary/40 p-3.5 text-center">
+                <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                  Solar Voltage
+                </p>
+                <p className="text-xl font-extrabold text-foreground tabular-nums mt-1">
+                  {solarVoltage.toFixed(2)} <span className="text-xs font-semibold text-muted-foreground">V</span>
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-secondary/40 p-3.5 text-center">
+                <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                  Shunt Voltage
+                </p>
+                <p className="text-xl font-extrabold text-foreground tabular-nums mt-1">
+                  {solarShuntVoltageMV.toFixed(2)} <span className="text-xs font-semibold text-muted-foreground">mV</span>
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-secondary/40 p-3.5 text-center">
+                <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                  Solar Current
+                </p>
+                <p className="text-xl font-extrabold text-foreground tabular-nums mt-1">
+                  {solarCurrentMA.toFixed(1)} <span className="text-xs font-semibold text-muted-foreground">mA</span>
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-secondary/40 p-3.5 text-center">
+                <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                  Solar Power
+                </p>
+                <p className="text-xl font-extrabold text-sun tabular-nums mt-1">
+                  {solarPowerMW.toFixed(1)} <span className="text-xs font-semibold text-muted-foreground">mW</span>
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-secondary/40 p-3.5 text-center col-span-2 sm:col-span-1">
+                <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                  Accumulated Energy
+                </p>
+                <p className="text-xl font-extrabold text-leaf tabular-nums mt-1">
+                  {solarEnergyWh.toFixed(4)} <span className="text-xs font-semibold text-muted-foreground">Wh</span>
+                </p>
               </div>
             </div>
           </div>
