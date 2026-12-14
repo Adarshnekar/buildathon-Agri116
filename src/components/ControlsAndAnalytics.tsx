@@ -60,6 +60,10 @@ export interface ControlsAndAnalyticsProps {
   pwm2?: number;
   humidifierState?: boolean;
   solarVoltage: number;
+  solarShuntVoltageMV?: number;
+  solarCurrentMA?: number;
+  solarPowerMW?: number;
+  solarEnergyWh?: number;
   lastUpdated: string | null;
 
   // Actuator control states
@@ -119,6 +123,10 @@ export default function ControlsAndAnalytics({
   pwm2 = 54,
   humidifierState = true,
   solarVoltage,
+  solarShuntVoltageMV = 0,
+  solarCurrentMA = 0,
+  solarPowerMW = 0,
+  solarEnergyWh = 0,
   lastUpdated,
   mode,
   ledOn,
@@ -720,6 +728,24 @@ export default function ControlsAndAnalytics({
                   </div>
 
                   <div className="rounded-xl bg-secondary/50 p-3.5 border border-border/60 space-y-1 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">INA219 Solar Voltage:</span>
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {solarVoltage.toFixed(2)} V ({solarShuntVoltageMV.toFixed(2)} mV)
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Solar Current / Power:</span>
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {solarCurrentMA.toFixed(1)} mA · {solarPowerMW.toFixed(1)} mW
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Accumulated Solar Energy:</span>
+                      <span className="font-semibold text-leaf tabular-nums">
+                        {solarEnergyWh.toFixed(3)} Wh
+                      </span>
+                    </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Photoperiod Target:</span>
                       <span className="font-semibold text-foreground">{photoperiodTarget}h / day</span>

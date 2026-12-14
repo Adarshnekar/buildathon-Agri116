@@ -1,12 +1,28 @@
 {
   "rules": {
+    "QuantumGrow": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
     "sensors": {
       ".read":  true,
       ".write": true
     },
+    "actuators": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
     "controls": {
       ".read":  true,
       ".write": true
+    },
+    "cropcare": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "nourishIQ": {
+      ".read": "auth != null",
+      ".write": "auth != null"
     }
   }
 }

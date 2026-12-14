@@ -114,6 +114,11 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
     pwm2,
     humidifierState,
     solarVoltage,
+    solarShuntVoltageMV,
+    solarCurrentMA,
+    solarPowerMW,
+    solarEnergyWh,
+    packetSequence,
     lastUpdated,
     mode,
     ledOn,
@@ -751,16 +756,18 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
                   </p>
                 </div>
 
-                {/* 6. Solar Panel Voltage */}
+                {/* 6. INA219 Solar Panel Telemetry */}
                 <div className="rounded-xl border border-border/70 bg-white shadow-xs hover:shadow-sm transition-all py-2.5 px-3.5">
                   <span className="flex items-center gap-1.5 text-[13px] font-bold text-foreground/80">
-                    <Zap className="h-4.5 w-4.5 text-sun" /> Solar Panel Voltage
+                    <Zap className="h-4.5 w-4.5 text-sun" /> Solar Panel (INA219)
                   </span>
                   <p className="mt-0.5 text-3xl font-extrabold text-foreground tracking-tight tabular-nums">
-                    {solarVoltage} <span className="text-xs font-semibold text-muted-foreground">V</span>
+                    {solarVoltage.toFixed(2)} <span className="text-xs font-semibold text-muted-foreground">V</span>
                   </p>
                   <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                    Target: <span className="font-semibold text-foreground/90">14.0–19.5V (Active PV)</span>
+                    <span className="font-semibold text-foreground/90">{solarCurrentMA.toFixed(1)} mA</span> ·{" "}
+                    <span className="font-semibold text-foreground/90">{solarPowerMW.toFixed(1)} mW</span> ·{" "}
+                    <span className="font-semibold text-leaf">{solarEnergyWh.toFixed(3)} Wh</span>
                   </p>
                 </div>
               </div>
@@ -871,6 +878,20 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
                 live={connected}
                 lastUpdate={lastUpdated}
               />
+
+              {/* 7. Solar Panel INA219 */}
+              <SensorCard
+                title="Solar Panel Output (INA219)"
+                subtitle={`Shunt ${solarShuntVoltageMV.toFixed(2)} mV · Packet #${packetSequence}`}
+                value={`${solarVoltage.toFixed(2)}`}
+                unit="V"
+                status={solarVoltage >= 1.0 ? "Normal" : "Warning"}
+                targetRange={`${solarCurrentMA.toFixed(1)} mA · ${solarPowerMW.toFixed(1)} mW · ${solarEnergyWh.toFixed(3)} Wh`}
+                icon={<Zap className="h-5 w-5 text-sun" />}
+                tone="sun"
+                live={connected}
+                lastUpdate={lastUpdated}
+              />
             </div>
           </div>
         )}
@@ -905,6 +926,10 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
               pwm2={pwm2}
               humidifierState={humidifierState}
               solarVoltage={solarVoltage}
+              solarShuntVoltageMV={solarShuntVoltageMV}
+              solarCurrentMA={solarCurrentMA}
+              solarPowerMW={solarPowerMW}
+              solarEnergyWh={solarEnergyWh}
               lastUpdated={lastUpdated}
               mode={mode}
               ledOn={ledOn}
@@ -1227,6 +1252,24 @@ export default function Dashboard({ onLogout }: DashboardProps = {}) {
                     </div>
 
                     <div className="rounded-xl bg-secondary/50 p-3.5 border border-border/60 space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Solar Voltage / Shunt:</span>
+                        <span className="font-semibold text-foreground tabular-nums">
+                          {solarVoltage.toFixed(2)} V ({solarShuntVoltageMV.toFixed(2)} mV)
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Solar Current / Power:</span>
+                        <span className="font-semibold text-foreground tabular-nums">
+                          {solarCurrentMA.toFixed(1)} mA · {solarPowerMW.toFixed(1)} mW
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Accumulated Solar Energy:</span>
+                        <span className="font-semibold text-leaf tabular-nums">
+                          {solarEnergyWh.toFixed(3)} Wh
+                        </span>
+                      </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Photoperiod Target:</span>
                         <span className="font-semibold text-foreground">{photoperiodTarget}h / day</span>

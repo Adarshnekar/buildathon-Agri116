@@ -4,24 +4,17 @@
  * Direct Hardware Integration with ESP32 Dual-Core Firmware:
  *   Endpoint: smart-polyhouse-dc97b-default-rtdb.asia-southeast1.firebasedatabase.app
  *
- * READS (ESP32 Master → Firebase RTDB → UI):
- *   sensors/temp1          number  DHT1 Temperature (°C) on GPIO 33
- *   sensors/temp2          number  DHT2 Temperature (°C) on GPIO 25
- *   sensors/hum1           number  DHT1 Relative Humidity (%) on GPIO 33
- *   sensors/hum2           number  DHT2 Relative Humidity (%) on GPIO 25
- *   sensors/ldr1           number  Light Sensor 1 (ADC 0–4095) on GPIO 36
- *   sensors/ldr2           number  Light Sensor 2 (ADC 0–4095) on GPIO 39
- *   sensors/soil1Percent   number  Soil Moisture Sensor 1 (0–100%) on GPIO 35
- *   sensors/soil2Wet       boolean Soil Sensor 2 Digital (true = WET, false = DRY) on GPIO 27
- *   sensors/mq2            number  MQ-2 Gas / Smoke Sensor on GPIO 34
- *   sensors/led12Percent   number  LED 1 & 2 Channel Brightness (0–100%) on GPIO 18, 19
- *   sensors/led34Percent   number  LED 3 & 4 Channel Brightness (0–100%) on GPIO 5, 4
- *   sensors/pwm1           number  Raw PWM (0–255) for LED 3 + LED 4
- *   sensors/pwm2           number  Raw PWM (0–255) for LED 1 + LED 2
- *   sensors/hoursLit       number  Cumulative hours lit tracker
- *   actuators/humidifier   boolean Humidifier Relay State (GPIO 23)
+ * READS (ESP1 MASTER -> Firebase RTDB /QuantumGrow -> UI, with legacy /sensors fallback):
+ *   QuantumGrow/temperature/temp1, temp2          DHT11 Temperatures (°C)
+ *   QuantumGrow/humidity/hum1, hum2               DHT11 Relative Humidity (%)
+ *   QuantumGrow/light/ldr1, ldr2                  LDR Light Sensors (ADC 0–4095)
+ *   QuantumGrow/soil/soil1Percent, soil2Wet       Soil Moisture 1 (%) & Soil 2 Digital
+ *   QuantumGrow/gas/mq2                           MQ-2 Gas / Smoke Sensor (ADC)
+ *   QuantumGrow/automation/led12Percent, led34Percent, humidifier, hoursLit
+ *   QuantumGrow/solar/voltageV, shuntVoltageMV, currentMA, powerMW, energyWh  (INA219)
+ *   QuantumGrow/system/sequence, lastUpdate
  *
- * WRITES (UI → Firebase RTDB → Hardware):
+ * WRITES (UI -> Firebase RTDB -> Hardware):
  *   controls/mode          "Auto" | "Manual"
  *   controls/ledOn         boolean
  *   controls/ledIntensity  number (0–100)
@@ -69,6 +62,12 @@ export interface FirebaseState {
 
   lightRaw: number;
   solarVoltage: number;
+  solarShuntVoltageMV: number;
+  solarCurrentMA: number;
+  solarPowerMW: number;
+  solarEnergyWh: number;
+  packetSequence: number;
+  hardwareLastUpdateMs: number;
   lastUpdated: string | null;
 
   // ── Control state ─────────────────────────────────────────────
@@ -113,7 +112,13 @@ const DEFAULTS = {
   hoursLit: 0.05,
   humidifierState: true,
   lightRaw: 694,
-  solarVoltage: 18.2,
+  solarVoltage: 0,
+  solarShuntVoltageMV: 0,
+  solarCurrentMA: 0,
+  solarPowerMW: 0,
+  solarEnergyWh: 0,
+  packetSequence: 0,
+  hardwareLastUpdateMs: 0,
   mode: "Auto" as Mode,
   ledOn: true,
   ledIntensity: 54,
@@ -150,6 +155,12 @@ export function useFirebase(): FirebaseState {
 
   const [lightRaw, setLightRaw] = useState(DEFAULTS.lightRaw);
   const [solarVoltage, setSolarVoltage] = useState(DEFAULTS.solarVoltage);
+  const [solarShuntVoltageMV, setSolarShuntVoltageMV] = useState(DEFAULTS.solarShuntVoltageMV);
+  const [solarCurrentMA, setSolarCurrentMA] = useState(DEFAULTS.solarCurrentMA);
+  const [solarPowerMW, setSolarPowerMW] = useState(DEFAULTS.solarPowerMW);
+  const [solarEnergyWh, setSolarEnergyWh] = useState(DEFAULTS.solarEnergyWh);
+  const [packetSequence, setPacketSequence] = useState(DEFAULTS.packetSequence);
+  const [hardwareLastUpdateMs, setHardwareLastUpdateMs] = useState(DEFAULTS.hardwareLastUpdateMs);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
   const [mode, setModeState] = useState<Mode>(DEFAULTS.mode);
@@ -181,7 +192,114 @@ export function useFirebase(): FirebaseState {
   }
 
   useEffect(() => {
-    // ── Primary Hardware Sensors Node Listener ──────────────────────
+    // ── Primary ESP1 MASTER Node Listener (/QuantumGrow) ─────────────
+    const quantumGrowRef = ref(db, "QuantumGrow");
+    const unsubQuantumGrow = onValue(quantumGrowRef, (snap) => {
+      if (!snap.exists()) return;
+      const root = snap.val();
+      if (!root || typeof root !== "object") return;
+
+      // 1. Climate: temperature & humidity
+      const tempObj = root.temperature && typeof root.temperature === "object" ? root.temperature : {};
+      const t1 = typeof tempObj.temp1 === "number" ? tempObj.temp1 : null;
+      const t2 = typeof tempObj.temp2 === "number" ? tempObj.temp2 : null;
+      if (t1 !== null) setTemp1(t1);
+      if (t2 !== null) setTemp2(t2);
+      if (t1 !== null && t2 !== null && t2 > 0) {
+        setTemp(+((t1 + t2) / 2).toFixed(1));
+      } else if (t1 !== null) {
+        setTemp(+t1.toFixed(1));
+      }
+
+      const humObj = root.humidity && typeof root.humidity === "object" ? root.humidity : {};
+      const h1 = typeof humObj.hum1 === "number" ? humObj.hum1 : null;
+      const h2 = typeof humObj.hum2 === "number" ? humObj.hum2 : null;
+      if (h1 !== null) setHum1(h1);
+      if (h2 !== null) setHum2(h2);
+      if (h1 !== null && h2 !== null && h2 > 0) {
+        setHumidity(Math.round((h1 + h2) / 2));
+      } else if (h1 !== null) {
+        setHumidity(Math.round(h1));
+      }
+
+      // 2. Light
+      const lightObj = root.light && typeof root.light === "object" ? root.light : {};
+      const l1 = typeof lightObj.ldr1 === "number" ? lightObj.ldr1 : null;
+      const l2 = typeof lightObj.ldr2 === "number" ? lightObj.ldr2 : null;
+      if (l1 !== null) {
+        setLdr1(l1);
+        setLightRaw(l1);
+      }
+      if (l2 !== null) setLdr2(l2);
+      if (l1 !== null || l2 !== null) {
+        setLux(calculateLux(l1 ?? 2000, l2 ?? 2000));
+      }
+
+      // 3. Soil & MQ-2 Gas
+      const soilObj = root.soil && typeof root.soil === "object" ? root.soil : {};
+      const s1 = typeof soilObj.soil1Percent === "number" ? soilObj.soil1Percent : null;
+      const s2Wet =
+        typeof soilObj.soil2Wet === "boolean"
+          ? soilObj.soil2Wet
+          : typeof soilObj.soil2Wet === "string"
+          ? soilObj.soil2Wet === "true" || soilObj.soil2Wet === "WET"
+          : null;
+      if (s1 !== null) {
+        setSoil1Percent(s1);
+        setSoilMoisture(s1);
+      }
+      if (s2Wet !== null) setSoil2Wet(s2Wet);
+
+      const gasObj = root.gas && typeof root.gas === "object" ? root.gas : {};
+      if (typeof gasObj.mq2 === "number") setMq2(gasObj.mq2);
+
+      // 4. Automation (LEDs, Humidifier, Hours Lit)
+      const autoObj = root.automation && typeof root.automation === "object" ? root.automation : {};
+      const l12 = typeof autoObj.led12Percent === "number" ? autoObj.led12Percent : null;
+      const l34 = typeof autoObj.led34Percent === "number" ? autoObj.led34Percent : null;
+      if (l12 !== null) {
+        setLed12Percent(l12);
+        setPwm2(Math.round((l12 / 100) * 255));
+      }
+      if (l34 !== null) {
+        setLed34Percent(l34);
+        setPwm1(Math.round((l34 / 100) * 255));
+      }
+      if (l12 !== null && l34 !== null) {
+        const avgBri = Math.round((l12 + l34) / 2);
+        setLedBrightness(avgBri);
+        setLedIntensityState(avgBri);
+        setLedOnState(avgBri > 0);
+      }
+      if (typeof autoObj.humidifier === "boolean") {
+        setHumidifierState(autoObj.humidifier);
+        setMistOnState(autoObj.humidifier);
+      }
+      if (typeof autoObj.hoursLit === "number") {
+        setHoursLit(+autoObj.hoursLit.toFixed(3));
+      }
+
+      // 5. INA219 Solar Panel Monitoring
+      const solarObj = root.solar && typeof root.solar === "object" ? root.solar : {};
+      if (typeof solarObj.voltageV === "number") setSolarVoltage(+solarObj.voltageV.toFixed(2));
+      if (typeof solarObj.shuntVoltageMV === "number")
+        setSolarShuntVoltageMV(+solarObj.shuntVoltageMV.toFixed(2));
+      if (typeof solarObj.currentMA === "number")
+        setSolarCurrentMA(+solarObj.currentMA.toFixed(1));
+      if (typeof solarObj.powerMW === "number")
+        setSolarPowerMW(+solarObj.powerMW.toFixed(1));
+      if (typeof solarObj.energyWh === "number")
+        setSolarEnergyWh(+solarObj.energyWh.toFixed(4));
+
+      // 6. System Sequence & Update Timestamp
+      const sysObj = root.system && typeof root.system === "object" ? root.system : {};
+      if (typeof sysObj.sequence === "number") setPacketSequence(sysObj.sequence);
+      if (typeof sysObj.lastUpdate === "number") setHardwareLastUpdateMs(sysObj.lastUpdate);
+
+      markTelemetricArrival();
+    });
+
+    // ── Legacy Hardware Sensors Node Listener (/sensors) ────────────
     const sensorsRef = ref(db, "sensors");
     const unsubSensors = onValue(sensorsRef, (snap) => {
       if (!snap.exists()) return;
@@ -304,6 +422,7 @@ export function useFirebase(): FirebaseState {
     });
 
     return () => {
+      unsubQuantumGrow();
       unsubSensors();
       unsubActuators();
       unsubControls();
@@ -407,6 +526,12 @@ export function useFirebase(): FirebaseState {
     humidifierState,
     lightRaw,
     solarVoltage,
+    solarShuntVoltageMV,
+    solarCurrentMA,
+    solarPowerMW,
+    solarEnergyWh,
+    packetSequence,
+    hardwareLastUpdateMs,
     lastUpdated,
     mode,
     ledOn,
