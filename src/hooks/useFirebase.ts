@@ -5,14 +5,14 @@
  *   Endpoint: smart-polyhouse-dc97b-default-rtdb.asia-southeast1.firebasedatabase.app
  *
  * READS (ESP1 MASTER -> Firebase RTDB /QuantumGrow -> UI, with legacy /sensors fallback):
- *   QuantumGrow/temperature/temp1, temp2          DHT11 Temperatures (°C)
- *   QuantumGrow/humidity/hum1, hum2               DHT11 Relative Humidity (%)
+ *   QuantumGrow/climate/temp1, temp2              DHT11 Temperatures (°C)
+ *   QuantumGrow/climate/humidity1, humidity2      DHT11 Relative Humidity (%)
  *   QuantumGrow/light/ldr1, ldr2                  LDR Light Sensors (ADC 0–4095)
  *   QuantumGrow/soil/soil1Percent, soil2Wet       Soil Moisture 1 (%) & Soil 2 Digital
  *   QuantumGrow/gas/mq2                           MQ-2 Gas / Smoke Sensor (ADC)
- *   QuantumGrow/automation/led12Percent, led34Percent, humidifier, hoursLit
+ *   QuantumGrow/automation/led12Percent, led34Percent, pwm1, pwm2, humidifier, hoursLit
  *   QuantumGrow/solar/voltageV, shuntVoltageMV, currentMA, powerMW, energyWh  (INA219)
- *   QuantumGrow/system/sequence, lastUpdate
+ *   QuantumGrow/sequence, QuantumGrow/system/espNowSequence, wifiConnected
  *
  * WRITES (UI -> Firebase RTDB -> Hardware):
  *   controls/mode          "Auto" | "Manual"
@@ -199,10 +199,21 @@ export function useFirebase(): FirebaseState {
       const root = snap.val();
       if (!root || typeof root !== "object") return;
 
-      // 1. Climate: temperature & humidity
+      // 1. Climate: supports both /QuantumGrow/climate/* and /QuantumGrow/temperature|humidity/*
+      const climateObj = root.climate && typeof root.climate === "object" ? root.climate : {};
       const tempObj = root.temperature && typeof root.temperature === "object" ? root.temperature : {};
-      const t1 = typeof tempObj.temp1 === "number" ? tempObj.temp1 : null;
-      const t2 = typeof tempObj.temp2 === "number" ? tempObj.temp2 : null;
+      const t1 =
+        typeof climateObj.temp1 === "number"
+          ? climateObj.temp1
+          : typeof tempObj.temp1 === "number"
+          ? tempObj.temp1
+          : null;
+      const t2 =
+        typeof climateObj.temp2 === "number"
+          ? climateObj.temp2
+          : typeof tempObj.temp2 === "number"
+          ? tempObj.temp2
+          : null;
       if (t1 !== null) setTemp1(t1);
       if (t2 !== null) setTemp2(t2);
       if (t1 !== null && t2 !== null && t2 > 0) {
@@ -212,8 +223,18 @@ export function useFirebase(): FirebaseState {
       }
 
       const humObj = root.humidity && typeof root.humidity === "object" ? root.humidity : {};
-      const h1 = typeof humObj.hum1 === "number" ? humObj.hum1 : null;
-      const h2 = typeof humObj.hum2 === "number" ? humObj.hum2 : null;
+      const h1 =
+        typeof climateObj.humidity1 === "number"
+          ? climateObj.humidity1
+          : typeof humObj.hum1 === "number"
+          ? humObj.hum1
+          : null;
+      const h2 =
+        typeof climateObj.humidity2 === "number"
+          ? climateObj.humidity2
+          : typeof humObj.hum2 === "number"
+          ? humObj.hum2
+          : null;
       if (h1 !== null) setHum1(h1);
       if (h2 !== null) setHum2(h2);
       if (h1 !== null && h2 !== null && h2 > 0) {
@@ -253,17 +274,21 @@ export function useFirebase(): FirebaseState {
       const gasObj = root.gas && typeof root.gas === "object" ? root.gas : {};
       if (typeof gasObj.mq2 === "number") setMq2(gasObj.mq2);
 
-      // 4. Automation (LEDs, Humidifier, Hours Lit)
+      // 4. Automation (LEDs, PWMs, Humidifier, Hours Lit)
       const autoObj = root.automation && typeof root.automation === "object" ? root.automation : {};
       const l12 = typeof autoObj.led12Percent === "number" ? autoObj.led12Percent : null;
       const l34 = typeof autoObj.led34Percent === "number" ? autoObj.led34Percent : null;
-      if (l12 !== null) {
-        setLed12Percent(l12);
-        setPwm2(Math.round((l12 / 100) * 255));
-      }
-      if (l34 !== null) {
-        setLed34Percent(l34);
+      if (l12 !== null) setLed12Percent(l12);
+      if (l34 !== null) setLed34Percent(l34);
+      if (typeof autoObj.pwm1 === "number") {
+        setPwm1(autoObj.pwm1);
+      } else if (l34 !== null) {
         setPwm1(Math.round((l34 / 100) * 255));
+      }
+      if (typeof autoObj.pwm2 === "number") {
+        setPwm2(autoObj.pwm2);
+      } else if (l12 !== null) {
+        setPwm2(Math.round((l12 / 100) * 255));
       }
       if (l12 !== null && l34 !== null) {
         const avgBri = Math.round((l12 + l34) / 2);
@@ -293,7 +318,13 @@ export function useFirebase(): FirebaseState {
 
       // 6. System Sequence & Update Timestamp
       const sysObj = root.system && typeof root.system === "object" ? root.system : {};
-      if (typeof sysObj.sequence === "number") setPacketSequence(sysObj.sequence);
+      if (typeof root.sequence === "number") {
+        setPacketSequence(root.sequence);
+      } else if (typeof sysObj.espNowSequence === "number") {
+        setPacketSequence(sysObj.espNowSequence);
+      } else if (typeof sysObj.sequence === "number") {
+        setPacketSequence(sysObj.sequence);
+      }
       if (typeof sysObj.lastUpdate === "number") setHardwareLastUpdateMs(sysObj.lastUpdate);
 
       markTelemetricArrival();
