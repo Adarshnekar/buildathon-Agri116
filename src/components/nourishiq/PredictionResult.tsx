@@ -72,30 +72,9 @@ function getStatusStyles(status?: HealthStatus, isInactive?: boolean) {
 export default function PredictionResult({
   prediction,
   isInactive = false,
-  emptyMessage = "Connect an IP Webcam or upload a plant leaf photograph to view AI classification results.",
 }: PredictionResultProps) {
   if (!prediction) {
-    const idleStyle = getStatusStyles(undefined, true);
-    return (
-      <div className="rounded-2xl border border-border bg-card p-5 shadow-2xs space-y-3">
-        <div className="flex items-center justify-between border-b border-border/60 pb-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Classification Output
-          </span>
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${idleStyle.badgeClass}`}
-          >
-            <idleStyle.Icon className="h-3.5 w-3.5" />
-            {idleStyle.label}
-          </span>
-        </div>
-        <div className="py-6 text-center space-y-1.5">
-          <ScanLine className="h-8 w-8 mx-auto text-muted-foreground/60" />
-          <p className="text-xs font-semibold text-foreground">No Active Prediction</p>
-          <p className="text-[11px] text-muted-foreground max-w-md mx-auto">{emptyMessage}</p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   const styles = getStatusStyles(prediction.health_status, isInactive);

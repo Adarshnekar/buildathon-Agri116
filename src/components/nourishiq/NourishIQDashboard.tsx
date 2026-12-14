@@ -5,13 +5,11 @@ import {
   PlantHealthInspection,
   CropReminder,
   InventoryItem,
-  NutrientRecommendation,
 } from "@/types/nourishiq";
 import { cropService, DEFAULT_SEED_CROP, DEFAULT_SEED_APPLICATIONS } from "@/services/nourishiq/cropService";
 import { calculateCropStage } from "@/lib/nourishiq/growthStageEngine";
 import { getCropProfile } from "@/lib/nourishiq/cropProfiles";
 import { generateNutrientRecommendations } from "@/lib/nourishiq/fertilizerCalculator";
-import { runPlantHealthDiagnosis } from "@/lib/nourishiq/plantHealthDiagnosisEngine";
 import CropRegistrationModal from "./CropRegistrationModal";
 import FertilizerCalculatorModal from "./FertilizerCalculatorModal";
 import DiseaseRecognition from "./DiseaseRecognition";
@@ -23,23 +21,12 @@ import {
   AlertTriangle,
   ShieldCheck,
   CheckCircle2,
-  Clock,
   Camera,
-  Upload,
   Plus,
   Calculator,
-  Layers,
-  Sparkles,
   Droplets,
-  DollarSign,
   Package,
-  Ruler,
   ChevronRight,
-  TrendingUp,
-  FileText,
-  Trash2,
-  Info,
-  Thermometer,
   CloudSun,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -47,7 +34,6 @@ import { toast } from "sonner";
 interface NourishIQDashboardProps {
   currentTemp?: number;
   currentHumidity?: number;
-  currentSoilMoisture?: number;
 }
 
 type TabType =
@@ -61,7 +47,6 @@ type TabType =
 export default function NourishIQDashboard({
   currentTemp = 24.8,
   currentHumidity = 68,
-  currentSoilMoisture = 45,
 }: NourishIQDashboardProps) {
   // ── State ─────────────────────────────────────────────────────────
   const [crops, setCrops] = useState<CropProfile[]>([DEFAULT_SEED_CROP]);
@@ -77,12 +62,6 @@ export default function NourishIQDashboard({
   const [isCropModalOpen, setIsCropModalOpen] = useState(false);
   const [isCalculatorModalOpen, setIsCalculatorModalOpen] = useState(false);
   const [editingCrop, setEditingCrop] = useState<CropProfile | null>(null);
-
-  // Health Scanner state
-  const [symptomsInput, setSymptomsInput] = useState("");
-  const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
-  const [isDiagnosing, setIsDiagnosing] = useState(false);
-  const [activeDiagnosis, setActiveDiagnosis] = useState<PlantHealthInspection | null>(null);
 
   // Application Record Form state
   const [showLogAppModal, setShowLogAppModal] = useState(false);
@@ -185,47 +164,6 @@ export default function NourishIQDashboard({
     setLogFertName("");
     setLogNotes("");
     await loadData();
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    Array.from(files).forEach((file) => {
-      const url = URL.createObjectURL(file);
-      setUploadedPhotos((prev) => [...prev, url]);
-    });
-    toast.success(`${files.length} photo(s) attached for plant inspection`);
-  };
-
-  const handleRunDiagnosis = () => {
-    if (!activeCrop || !stageInfo) return;
-    if (!symptomsInput.trim() && uploadedPhotos.length === 0) {
-      toast.error("Please upload a photo or describe observed symptoms");
-      return;
-    }
-
-    setIsDiagnosing(true);
-    setTimeout(async () => {
-      const diagnosis = runPlantHealthDiagnosis({
-        cropId: activeCrop.id,
-        cropName: activeCrop.cropName,
-        variety: activeCrop.variety,
-        growthStage: stageInfo.currentStage.stageName,
-        imageUrls: uploadedPhotos,
-        symptomsReported: symptomsInput.trim() || "General leaf spot and chlorosis observed on mid canopy.",
-        currentTemp,
-        currentHumidity,
-      });
-
-      await cropService.saveInspection(diagnosis);
-      setActiveDiagnosis(diagnosis);
-      setIsDiagnosing(false);
-      toast.success("AI Plant Health Inspection Complete", {
-        description: `Preliminary finding: ${diagnosis.suspectedDiagnosis} (${diagnosis.confidence}% confidence).`,
-      });
-      await loadData();
-    }, 900);
   };
 
   // Pre-Harvest Interval Safety Checks
@@ -1008,288 +946,12 @@ export default function NourishIQDashboard({
       )}
 
       {/* ────────────────────────────────────────────────────────────
-          TAB 4: PLANT HEALTH SCANNER (AI Disease Recognition & IPM)
+          TAB 4: PLANT HEALTH SCANNER (AI Disease Recognition)
       ──────────────────────────────────────────────────────────── */}
       {activeTab === "plant_health" && activeCrop && stageInfo && (
         <div className="space-y-5">
           {/* AI-Powered 39-Class Plant Disease Recognition (Live IP Webcam & Upload Image) */}
           <DiseaseRecognition polyhouseRegion={activeCrop.region} />
-
-          {/* Existing Symptomatic IPM & Follow-up Inspection Console */}
-          <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="border-b border-border/60 pb-3">
-              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                <Camera className="h-4 w-4 text-sun" />
-                Plant Foliage & Fruit Health Scanner
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Capture high-resolution photographs of affected canopy leaves, stems, or fruit for automated diagnostic evaluation.
-              </p>
-            </div>
-
-            {/* Guided tips */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-muted-foreground">
-              <div className="p-2.5 rounded-xl border border-border bg-secondary/30">
-                <strong className="text-foreground block">1. Upper & Lower Leaf:</strong>
-                Capture close-ups of both top surface and undersides for spider mites and conidia.
-              </div>
-              <div className="p-2.5 rounded-xl border border-border bg-secondary/30">
-                <strong className="text-foreground block">2. Margin & Vein Pattern:</strong>
-                Ensure sharp focus on yellowing halos, necrotic spots, or interveinal patterns.
-              </div>
-              <div className="p-2.5 rounded-xl border border-border bg-secondary/30">
-                <strong className="text-foreground block">3. Whole Plant Context:</strong>
-                Take a wider shot showing whether lower or upper apical leaves are affected.
-              </div>
-            </div>
-
-            {/* Upload Area */}
-            <div className="flex flex-col sm:flex-row gap-4">
-              <label className="flex-1 border-2 border-dashed border-input rounded-2xl p-6 flex flex-col items-center justify-center text-center hover:bg-secondary/30 transition-colors cursor-pointer group">
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-                <div className="h-12 w-12 rounded-2xl bg-secondary flex items-center justify-center text-muted-foreground group-hover:scale-110 transition-transform">
-                  <Upload className="h-6 w-6" />
-                </div>
-                <p className="text-xs font-bold text-foreground mt-2">
-                  Click to Upload or Drag & Drop Photos
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  Supports JPG, PNG, WEBP from mobile camera or desktop storage.
-                </p>
-              </label>
-
-              {/* Text Symptoms Description */}
-              <div className="flex-1 flex flex-col justify-between space-y-2">
-                <div>
-                  <label className="block text-xs font-bold text-foreground mb-1">
-                    Describe Observed Symptoms
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={symptomsInput}
-                    onChange={(e) => setSymptomsInput(e.target.value)}
-                    placeholder="e.g. Small yellow spots with concentric rings on lower leaves, powdery white spots, or web-like silk on shoot tips..."
-                    className="w-full p-3 rounded-xl border border-input bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={isDiagnosing}
-                  onClick={handleRunDiagnosis}
-                  className="w-full py-2.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-2xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {isDiagnosing ? (
-                    <>
-                      <span className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Analyzing Foliage with Vision Engine...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4" />
-                      Run AI Diagnostic Evaluation
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Photo Previews */}
-            {uploadedPhotos.length > 0 && (
-              <div className="flex items-center gap-3 overflow-x-auto pt-2">
-                {uploadedPhotos.map((url, i) => (
-                  <div key={i} className="relative h-20 w-20 rounded-xl overflow-hidden border border-border shrink-0 group">
-                    <img src={url} alt={`Inspection Photo ${i + 1}`} className="h-full w-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => setUploadedPhotos((prev) => prev.filter((_, idx) => idx !== i))}
-                      className="absolute top-1 right-1 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Active Diagnosis Output */}
-          {activeDiagnosis && (
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sun bg-sun-soft px-2.5 py-0.5 rounded-full border border-sun/20">
-                      Condition Type: {activeDiagnosis.conditionType}
-                    </span>
-                    <span className="text-xs font-bold text-foreground">
-                      Severity: <strong className={activeDiagnosis.severity === "High" ? "text-destructive" : "text-sun"}>{activeDiagnosis.severity}</strong>
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-extrabold text-foreground tracking-tight mt-1">
-                    {activeDiagnosis.suspectedDiagnosis}
-                  </h3>
-                </div>
-                <div className="text-right">
-                  <span className="text-2xl font-black text-leaf tabular-nums">
-                    {activeDiagnosis.confidence}%
-                  </span>
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
-                    Confidence Level
-                  </p>
-                </div>
-              </div>
-
-              {/* Reasoning & Observed Symptoms */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="p-3.5 rounded-xl border border-border bg-secondary/30 space-y-1.5">
-                  <p className="font-bold text-foreground text-[11px] uppercase tracking-wider">
-                    Agronomic Reasoning & Environmental Triggers
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {activeDiagnosis.reasoning}
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl border border-border bg-secondary/30 space-y-1.5">
-                  <p className="font-bold text-foreground text-[11px] uppercase tracking-wider">
-                    Visible Symptom Patterns
-                  </p>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    {activeDiagnosis.visibleSymptoms.map((sym, i) => (
-                      <li key={i}>{sym}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              {/* 5-Tier Integrated Pest Management (IPM) Advisory */}
-              <div className="space-y-3 pt-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-leaf" />
-                  5-Tier Integrated Pest Management (IPM) Advisory
-                </h4>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                  {/* Tier 1: Cultural */}
-                  <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
-                    <p className="font-bold text-leaf text-xs flex items-center gap-1.5">
-                      <span className="flex h-4 w-4 rounded-full bg-leaf text-white items-center justify-center text-[10px]">1</span>
-                      Cultural & Preventive
-                    </p>
-                    <ul className="text-muted-foreground space-y-1 text-[11px]">
-                      {activeDiagnosis.treatmentAdvisory.culturalControls.map((c, i) => (
-                        <li key={i}>• {c}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Tier 2: Mechanical */}
-                  <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
-                    <p className="font-bold text-water text-xs flex items-center gap-1.5">
-                      <span className="flex h-4 w-4 rounded-full bg-water text-white items-center justify-center text-[10px]">2</span>
-                      Mechanical & Physical
-                    </p>
-                    <ul className="text-muted-foreground space-y-1 text-[11px]">
-                      {activeDiagnosis.treatmentAdvisory.mechanicalControls.map((c, i) => (
-                        <li key={i}>• {c}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Tier 3: Biological */}
-                  <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
-                    <p className="font-bold text-sun text-xs flex items-center gap-1.5">
-                      <span className="flex h-4 w-4 rounded-full bg-sun text-white items-center justify-center text-[10px]">3</span>
-                      Biological & Biocontrol
-                    </p>
-                    <ul className="text-muted-foreground space-y-1 text-[11px]">
-                      {activeDiagnosis.treatmentAdvisory.biologicalControls.map((c, i) => (
-                        <li key={i}>• {c}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Tier 4: Chemical Protection (Only When Justified) */}
-                {activeDiagnosis.treatmentAdvisory.chemicalControls && (
-                  <div className="p-4 rounded-xl border border-warning/30 bg-warning-soft/30 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <p className="font-bold text-warning text-xs flex items-center gap-1.5 uppercase tracking-wider">
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        Label-Approved Chemical Treatment Option (Justified Only)
-                      </p>
-                      <span className="text-[10px] text-muted-foreground">
-                        Verified Agronomic References
-                      </span>
-                    </div>
-
-                    {activeDiagnosis.treatmentAdvisory.chemicalControls.map((chem, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3 rounded-lg border border-border bg-card text-xs space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-foreground text-sm">{chem.productName}</span>
-                          <span className="font-mono text-xs text-primary font-bold">
-                            Dosage: {chem.dosage}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground">
-                          Active Ingredient: <strong className="text-foreground">{chem.activeIngredient}</strong> · Method: {chem.applicationMethod}
-                        </p>
-                        <div className="pt-1 flex flex-wrap items-center gap-4 text-[10px] text-muted-foreground border-t border-border/50">
-                          <span>Pre-Harvest Interval (PHI): <strong className="text-destructive font-bold">{chem.preHarvestIntervalDays} days</strong></span>
-                          <span>Re-Entry Interval: <strong>{chem.reEntryIntervalHours} hours</strong></span>
-                          <span>PPE: <strong>{chem.ppeRequirements.join(", ")}</strong></span>
-                        </div>
-                        <p className="text-[10px] text-muted-foreground italic">
-                          Restrictions: {chem.restrictions}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Expert Disclaimer Banner */}
-              <div className="p-3 rounded-xl border border-border/80 bg-secondary/40 text-[11px] text-muted-foreground flex items-start gap-2">
-                <Info className="h-4 w-4 shrink-0 text-primary mt-0.5" />
-                <p>{activeDiagnosis.treatmentAdvisory.expertDisclaimer}</p>
-              </div>
-
-              {/* Follow-up Scheduler */}
-              <div className="pt-2 flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">
-                  Recommended Follow-up Inspection: <strong className="text-foreground">{activeDiagnosis.recommendedNextInspection}</strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await cropService.saveReminder({
-                      id: `rem_followup_${Date.now()}`,
-                      cropId: activeCrop.id,
-                      type: "Health Inspection",
-                      title: `Follow-up: ${activeDiagnosis.suspectedDiagnosis}`,
-                      description: `Re-inspect foliage to verify symptom improvement following IPM protocol.`,
-                      dueDate: activeDiagnosis.recommendedNextInspection,
-                      status: "Pending",
-                      priority: "High",
-                    });
-                    toast.success("Follow-up Inspection Scheduled in Reminders");
-                  }}
-                  className="px-4 py-1.5 rounded-xl border border-input bg-card text-xs font-bold text-foreground hover:bg-secondary transition-colors cursor-pointer"
-                >
-                  Schedule Follow-up Reminder
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
